@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Akran Zorbalığı Testi</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+body{
+font-family:Arial;
+background:#f4f6f8;
+text-align:center;
+}
+
+.hidden{display:none;}
+
+input,button{
+padding:10px;
+margin:5px;
+}
+
+.certificate{
+width:800px;
+margin:auto;
+padding:30px;
+background:white;
+border:8px solid red;
+}
+
+.yellow{border-color:gold;}
+.gray{border-color:#333;}
+
+table{
+margin:auto;
+border-collapse:collapse;
+}
+
+td,th{
+border:1px solid black;
+padding:5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Hoşgeldiniz</h1>
+<button onclick="menuAc()">Hadi Başlayalım!</button>
+
+<div id="menu" class="hidden">
+
+<h3>Başlamak İçin</h3>
+
+<input id="ad" placeholder="İsim">
+<input id="soyad" placeholder="Soyisim">
+<input id="sinif" placeholder="Sınıf">
+<input id="no" placeholder="Okul No"><br>
+
+<button onclick="sinavBasla()">Teste Başla</button>
+
+<h3>Zaten Yaptınız Mı?</h3>
+<input id="sorgu" placeholder="Okul No">
+<button onclick="sonucGetir()">Sonucu Getir</button>
+
+</div>
+
+<div id="exam" class="hidden">
+<h2 id="timer">00:00</h2>
+<div id="soru"></div>
+<button onclick="ipucu()">İpucu</button>
+<button onclick="sonraki()">Sonraki</button>
+</div>
+
+<div id="sonuc"></div>
+
+<hr>
+<h3>En İyi Yapanlar</h3>
+<table id="lider">
+<tr><th>Ad</th><th>Puan</th><th>Süre</th></tr>
+</table>
+
+<br>
+<b>Harezmi Eğitim Modeli©</b><br>
+*Tüm Hakları Saklıdır*
+
+<script>
+
+let sorular=[];
+for(let i=1;i<=30;i++){
+sorular.push({
+s:"Akran zorbalığı örnek soru "+i,
+c:["A","B","C","D"],
+dogru:0,
+ipucu:"Empati kurmayı düşün."
+});
+}
+
+let index=0;
+let dogru=0;
+let yanlis=0;
+let start;
+let sayac;
+
+function menuAc(){
+menu.classList.remove("hidden");
+}
+
+function sinavBasla(){
+
+if(localStorage.getItem(no.value)){
+alert("Bu öğrenci testi zaten çözmüş!");
+return;
+}
+
+menu.classList.add("hidden");
+exam.classList.remove("hidden");
+
+start=Date.now();
+
+sayac=setInterval(()=>{
+let s=Math.floor((Date.now()-start)/1000);
+timer.innerText=
+String(Math.floor(s/60)).padStart(2,"0")+":"+
+String(s%60).padStart(2,"0");
+},1000);
+
+soruGoster();
+}
+
+function soruGoster(){
+let q=sorular[index];
+
+soru.innerHTML="<h3>"+q.s+"</h3>"+
+q.c.map((x,i)=>`<button onclick="cevap(${i})">${x}</button>`).join("");
+}
+
+function cevap(i){
+if(i===sorular[index].dogru) dogru++;
+else yanlis++;
+}
+
+function ipucu(){
+alert(sorular[index].ipucu);
+}
+
+function sonraki(){
+index++;
+if(index>=30) bitir();
+else soruGoster();
+}
+
+function bitir(){
+
+clearInterval(sayac);
+
+let sure=timer.innerText;
+let puan=Math.round(dogru/30*100);
+
+confetti();
+
+let sinif="certificate";
+if(puan<85) sinif+=" yellow";
+if(puan<60) sinif+=" gray";
+
+let belgeNo=
+Date.now()+Math.random().toString(36).substring(2);
+
+sonuc.innerHTML=`
+<div id="sertifika" class="${sinif}">
+<h2>SERTİFİKA</h2>
+<p>${ad.value} ${soyad.value}</p>
+<p>Sınıf: ${sinif.value}</p>
+<p>No: ${no.value}</p>
+<p>Puan: ${puan}</p>
+<p>Süre: ${sure}</p>
+<p>Belge No: ${belgeNo}</p>
+<canvas id="qr"></canvas>
+<br><br>
+<button onclick="pdfIndir()">PDF İndir</button>
+</div>`;
+
+QRCode.toCanvas(
+document.getElementById("qr"),
+belgeNo
+);
+
+localStorage.setItem(no.value,
+JSON.stringify({
+ad:ad.value,
+puan:puan,
+sure:sure,
+belge:belgeNo
+}));
+
+lider.innerHTML+=
+`<tr><td>${ad.value}</td><td>${puan}</td><td>${sure}</td></tr>`;
+}
+
+function pdfIndir(){
+
+html2canvas(document.getElementById("sertifika"))
+.then(canvas=>{
+let pdf=new jspdf.jsPDF();
+pdf.addImage(canvas.toDataURL("image/png"),
+"PNG",10,10,190,0);
+pdf.save("sertifika.pdf");
+});
+}
+
+function sonucGetir(){
+
+let veri=
+localStorage.getItem(sorgu.value);
+
+if(!veri){
+alert("Sonuç bulunamadı");
+return;
+}
+
+alert(veri);
+}
+
+</script>
+
+</body>
+</html>
